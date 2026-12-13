@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Redakas.ValueObjects\Redakas.ValueObjects.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Redakas.Enumerations" />
+    <Using Include="Redakas.Results" />
+    <Using Include="Redakas.ValueObjects" />
+  </ItemGroup>
+</Project>

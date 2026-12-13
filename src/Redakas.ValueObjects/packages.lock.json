@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "Redakas.Enumerations": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "JD08dgzxCSMaOfvmDvg8GAwQfGXYkOX3hG27cm2vf2aFNfCngky9+QtDHOm5OSG07kOgUqkVugVnuSdMtoZaUg==",
+        "dependencies": {
+          "Ardalis.SmartEnum": "9.0.0"
+        }
+      },
+      "Redakas.Results": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "IED8UhNkcDRrRwXuIHTak2BlIObZg0RQhvwb97laknp4cceyN5jxnLOhFBONQM1V2OWFRR0X1ryIJoTz6w7qIQ=="
+      },
+      "Redakas.SharedKernel": {
+        "type": "Direct",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "6bN5UL85r0mvHgQbapDt0m+FlK5wYHoMcvP+XBUYN2bHqSEeqF+Yn8Ham3Nla3NpLUd/8YRsHhLu1rkxMFRFsg==",
+        "dependencies": {
+          "Ardalis.Specification": "9.3.1",
+          "Mediator.Abstractions": "3.0.2"
+        }
+      },
+      "Ardalis.SmartEnum": {
+        "type": "Transitive",
+        "resolved": "9.0.0",
+        "contentHash": "n08BGnqTq6YvW2tybmoUyM30VzatTlASnqnO/JhH57jH4vUZmqSMZfGKLUYRDV/1QPOuUeTlWA2oeuMBSt/oUA=="
+      },
+      "Ardalis.Specification": {
+        "type": "Transitive",
+        "resolved": "9.3.1",
+        "contentHash": "GWrE6BA0smWFLbN+XPU2l5rDF9Uzelfbb3w35jJ0CGIat+p1ChbtLcbkvYRMEculBHOAo12omwAAOm3VFWkoJQ=="
+      },
+      "Mediator.Abstractions": {
+        "type": "Transitive",
+        "resolved": "3.0.2",
+        "contentHash": "TytjnyN8gLObZBxkM7HHPFJF3LHtk6Y8mHW56ONuXRuVEK6Fmed3f0z79H9TpmoZQP2zQAIS4/0O9R2w0v02qw=="
+      }
+    }
+  }
+}

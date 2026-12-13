@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net11.0 only: Create returns a Redakas.Results union, which needs C# 15. -->
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- x-release-please-start-version -->
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <!-- x-release-please-end -->
+    <Description>Value objects for money and measurements, after Fowler's Money and Quantity: Money (exact to its currency's minor units, receipt rounding, allocation), Quantity (units with conversion), ExchangeRate, EmailAddress and PhoneNumber.</Description>
+    <PackageTags>value-object;money;quantity;currency;ddd</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Redakas.SharedKernel" />
+    <PackageReference Include="Redakas.Enumerations" />
+    <PackageReference Include="Redakas.Results" />
+  </ItemGroup>
+</Project>
