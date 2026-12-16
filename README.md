@@ -45,11 +45,29 @@ they're the same amount.
 How many units of `To` one unit of `From` buys, as precise as the quote (5.4321). `Create(from, to,
 rate)` returns a result; `Convert(money)` rounds to the target currency.
 
-## `EmailAddress`, `PhoneNumber`
+## `EmailAddress`
 
-Constructors that throw `ArgumentException` for invalid input, so every instance is valid.
-`EmailAddress` is trimmed and lower-cased; its check is deliberately loose (`x@y.z`).
-`PhoneNumber` is a country code, a number and an optional extension.
+A mailbox's address, `LocalPart` and `Domain`, with `Address` for the whole.
+
+- **Two ways in.** `EmailAddress.Create(input)` takes outside input, trims it and returns
+  `Result<EmailAddress>`; `EmailAddress.From(address)` is for an address already known to be valid
+  (a stored one) and throws `ArgumentException` otherwise.
+- **The everyday part of [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.1.2)'s
+  syntax:** a dotted local part of at most 64 characters, a domain name of at least two labels, and
+  at most 254 characters in all. Quoted local parts, comments, address literals and non-ASCII
+  characters are refused; an internationalized domain works in its `xn--` form.
+- **The local part stays as typed,** since only the receiving host may interpret it; the domain is
+  lower-cased. Equality ignores case in both, so compare values, not `Address`es. No `+tag` or dot
+  is ever removed.
+- **In JSON it's one string,** read back through the same rules. With EF Core, store it with
+  `HasConversion(email => email.Address, address => EmailAddress.From(address))` and
+  `HasMaxLength(EmailAddress.MaxLength)`. A unique index compares case, so index the
+  lower-cased address, or a normalized copy of it.
+
+## `PhoneNumber`
+
+A country code, a number and an optional extension. Its constructor throws `ArgumentException` for
+a blank country code or number, so every instance is valid.
 
 ## Storing them with EF Core
 
