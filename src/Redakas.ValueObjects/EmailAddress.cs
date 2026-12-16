@@ -1,45 +1,125 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Redakas.Results;
 using Redakas.SharedKernel;
 
 namespace Redakas.ValueObjects;
 
 /// <summary>
-/// A value object representing an email address.
+/// The address of a mailbox, <c>local-part@domain</c>. The domain says which host delivers the
+/// mail; the local part names the mailbox there, and only that host may interpret it, so a
+/// <c>+tag</c> or a dot is never removed. The local part is kept as it was typed and mail goes to
+/// it that way. Equality ignores case in both parts, so Ada@example.com and ada@example.com are
+/// one address.
 /// </summary>
 /// <remarks>
-/// See more details about <see href="https://www.w3.org/Protocols/rfc822/#z8">email address specification</see>
+/// The syntax is the everyday part of RFC 5321's <c>Mailbox</c>: a dotted local part and a domain
+/// name of at least two labels, all ASCII (an internationalized domain in its <c>xn--</c> form).
+/// It leaves out what the RFCs allow and sign-up forms don't meet: quoted local parts, comments,
+/// address literals (<c>ada@[192.0.2.1]</c>) and non-ASCII characters. A valid address may still
+/// not exist; only an email that reaches it proves it does.
+/// See <see href="https://www.rfc-editor.org/rfc/rfc5321#section-4.1.2">RFC 5321, 4.1.2</see>
+/// for the syntax, <see href="https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1">4.5.3.1</see>
+/// and <see href="https://www.rfc-editor.org/errata/eid1690">RFC 3696's erratum 1690</see> for the
+/// lengths, and <see href="https://www.rfc-editor.org/rfc/rfc5321#section-2.4">2.4</see> for case.
 /// </remarks>
-public partial class EmailAddress : ValueObject
+[JsonConverter(typeof(AddressJsonConverter))]
+public sealed partial class EmailAddress : ValueObject
 {
-    public string Value { get; }
+    /// <summary>The longest address SMTP can carry: a 256-octet path without its angle brackets.</summary>
+    public const int MaxLength = 254;
 
-    public EmailAddress(string value)
+    public const int MaxLocalPartLength = 64;
+
+    public const string InvalidMessage = "The email address is invalid.";
+
+    private EmailAddress(string localPart, string domain)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        LocalPart = localPart;
+        Domain = domain;
+    }
 
-        // Kept lower-cased, so Ada@Example.com and ada@example.com are the same address (and a
-        // unique index treats them so), whatever the user typed.
-        var normalized = value.Trim().ToLowerInvariant();
-        if (!EmailRegex.IsMatch(normalized))
+    /// <summary>The mailbox at <see cref="Domain"/>, as it was typed.</summary>
+    public string LocalPart { get; }
+
+    /// <summary>The domain name, lower-cased: DNS ignores case.</summary>
+    public string Domain { get; }
+
+    /// <summary>The whole address, as mail is sent to it.</summary>
+    public string Address => $"{LocalPart}@{Domain}";
+
+    /// <summary>
+    /// An address from the outside world, without the spaces around it, or a validation error.
+    /// </summary>
+    public static Result<EmailAddress> Create(string? input)
+    {
+        var address = input?.Trim() ?? string.Empty;
+        var at = address.IndexOf('@', StringComparison.Ordinal);
+        if (address.Length > MaxLength || at < 0 || at > MaxLocalPartLength)
         {
-            throw new ArgumentException("Invalid email format", nameof(value));
+            return Result.Invalid(InvalidMessage);
         }
 
-        Value = normalized;
+        var localPart = address[..at];
+        var domain = address[(at + 1)..].ToLowerInvariant();
+        if (!LocalPartPattern().IsMatch(localPart) || !DomainPattern().IsMatch(domain))
+        {
+            return Result.Invalid(InvalidMessage);
+        }
+        return new EmailAddress(localPart, domain);
     }
 
-    public override string ToString()
+    /// <summary>
+    /// An address already known to be valid, such as a stored or validated one. An invalid one is
+    /// a programming error, so it throws.
+    /// </summary>
+    public static EmailAddress From(string address)
     {
-        return Value;
+        ArgumentNullException.ThrowIfNull(address);
+        var created = Create(address);
+        // The address itself stays out of the message: exceptions are logged.
+        return created.IsSuccess
+            ? created.GetValue()
+            : throw new ArgumentException(InvalidMessage, nameof(address));
     }
+
+    public override string ToString() => Address;
 
     protected override IEnumerable<object> GetEqualityComponents()
     {
-        yield return Value;
+        yield return LocalPart.ToUpperInvariant();
+        yield return Domain;
     }
 
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
-    private static partial Regex EmailValidationRegex();
+    // RFC 5321's Dot-string: atoms of RFC 5322's atext, joined by single dots.
+    [GeneratedRegex(@"\A[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*\z")]
+    private static partial Regex LocalPartPattern();
 
-    private static readonly Regex EmailRegex = EmailValidationRegex();
+    // Labels of 1 to 63 letters, digits and inner hyphens; the last (the top-level domain) is
+    // never all digits (RFC 3696, 2), which also refuses an IPv4 address.
+    [GeneratedRegex(
+        @"\A([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(?![0-9]+\z)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\z"
+    )]
+    private static partial Regex DomainPattern();
+
+    // One JSON string, read back through the same rules.
+    private sealed class AddressJsonConverter : JsonConverter<EmailAddress>
+    {
+        public override EmailAddress Read(
+            ref Utf8JsonReader reader,
+            Type typeToConvert,
+            JsonSerializerOptions options
+        )
+        {
+            var created = Create(reader.GetString());
+            return created.IsSuccess ? created.GetValue() : throw new JsonException(InvalidMessage);
+        }
+
+        public override void Write(
+            Utf8JsonWriter writer,
+            EmailAddress value,
+            JsonSerializerOptions options
+        ) => writer.WriteStringValue(value.Address);
+    }
 }
